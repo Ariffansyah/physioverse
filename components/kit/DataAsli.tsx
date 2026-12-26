@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { play } from "@/lib/sfx";
+import GrafikKecepatan from "./GrafikKecepatan";
 import { posisiMobil, sambungKit, type HasilKit } from "./kitSensor";
 import Riwayat, { bacaRiwayat, simpanRiwayat } from "./Riwayat";
 import Soal from "./Soal";
@@ -39,6 +40,7 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
   const [riwayat, setRiwayat] = useState<HasilKit[]>([]);
   // Bertambah tiap dorongan, supaya soalnya mulai dari awal walau angkanya sama.
   const [ke, setKe] = useState(0);
+  const [terjawab, setTerjawab] = useState(false);
 
   // Supaya sambungan tidak diulang tiap kali halaman induk dirender.
   const kirim = useRef(onData);
@@ -51,6 +53,7 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
     if (h.selang <= 0 || posisiMobil(h, h.selang) <= 0) return;
     setHasil(h);
     setKe((n) => n + 1);
+    setTerjawab(false);
     if (!h.demo) setRiwayat((lama) => [...lama, h]);
     if (h.valid) kirim.current(h);
   }
@@ -162,7 +165,10 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
               `v₂ − v₁ = ${hasil.v2.toFixed(3)} − ${hasil.v1.toFixed(3)} = ${(hasil.v2 - hasil.v1).toFixed(3)} m/s`,
               `a = (v₂ − v₁) / t = ${(hasil.v2 - hasil.v1).toFixed(3)} / ${hasil.selang.toFixed(3)} = ?`,
             ]}
+            onBenar={() => setTerjawab(true)}
           />
+
+          {terjawab && <GrafikKecepatan hasil={hasil} />}
         </div>
       )}
 
