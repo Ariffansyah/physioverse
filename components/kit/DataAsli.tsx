@@ -18,6 +18,9 @@ const CONTOH: HasilKit = {
   jarak: 0.18, selisih: 0, valid: true, kalibrasi: true, demo: true,
 };
 
+const rapikan = (id: string) => id.trim().toLowerCase();
+const idSah = (id: string) => /^kit-[0-9a-f]{6}$/.test(id);
+
 function idTersimpan() {
   try {
     return localStorage.getItem("idKit") ?? "";
@@ -30,15 +33,17 @@ type Props = {
   /** Dipanggil tiap ada dorongan yang datanya valid, termasuk data contoh. */
   onData: (hasil: HasilKit) => void;
   url?: string;
+  /** Dari tautan di kit. Kalau bentuknya benar, langsung disambungkan. */
+  idAwal?: string;
 };
 
 /** Muat dengan `ssr: false`: ID kit dibaca dari localStorage saat render pertama. */
-export default function DataAsli({ onData, url = BROKER }: Props) {
-  const [ketikan, setKetikan] = useState(idTersimpan);
-  const [idKit, setIdKit] = useState<string | null>(null);
+export default function DataAsli({ onData, url = BROKER, idAwal = "" }: Props) {
+  const [ketikan, setKetikan] = useState(() => idAwal || idTersimpan());
+  const [idKit, setIdKit] = useState(() => (idSah(rapikan(idAwal)) ? rapikan(idAwal) : null));
   const [tersambung, setTersambung] = useState(false);
   const [hasil, setHasil] = useState<HasilKit | null>(null);
-  const [riwayat, setRiwayat] = useState<HasilKit[]>([]);
+  const [riwayat, setRiwayat] = useState(() => (idKit ? bacaRiwayat(idKit) : []));
   // Bertambah tiap dorongan, supaya soalnya mulai dari awal walau angkanya sama.
   const [ke, setKe] = useState(0);
   const [terjawab, setTerjawab] = useState(false);
@@ -72,8 +77,8 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
     if (idKit) simpanRiwayat(idKit, riwayat);
   }, [idKit, riwayat]);
 
-  const idRapi = ketikan.trim().toLowerCase();
-  const idBenar = /^kit-[0-9a-f]{6}$/.test(idRapi);
+  const idRapi = rapikan(ketikan);
+  const idBenar = idSah(idRapi);
 
   function sambungkan() {
     if (!idBenar) return;

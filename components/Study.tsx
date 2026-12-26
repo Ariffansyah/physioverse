@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Loading from "@/components/Loading";
 import MenuLink from "@/components/MenuLink";
 import { CHAMBERS, LEVELS, getLevel, type ChamberKey } from "@/lib/levels";
@@ -21,6 +21,12 @@ const MODES = [
   { key: "kit", label: "Data asli" },
 ] as const;
 
+// A link on the kit itself, /belajar/kinetics?kit=kit-a1b2c3, opens the measured mode.
+// Read in the browser so the page can stay prerendered.
+const never = () => () => {};
+const kitInUrl = () => new URLSearchParams(location.search).get("kit");
+const kitOnServer = () => null;
+
 export default function Study({ chamber }: { chamber: ChamberKey }) {
   const lesson = LESSONS[chamber];
   const level = getLevel(lesson.levelId)!;
@@ -35,7 +41,9 @@ export default function Study({ chamber }: { chamber: ChamberKey }) {
   const [runToken, setRunToken] = useState(0);
   const [knobs, setKnobs] = useState(true);
   const [reading, setReading] = useState<number | null>(null);
-  const [mode, setMode] = useState<"sim" | "kit">("sim");
+  const linkedKit = useSyncExternalStore(never, kitInUrl, kitOnServer);
+  const [picked, setPicked] = useState<"sim" | "kit" | null>(null);
+  const mode = picked ?? (chamber === "kinetics" && linkedKit !== null ? "kit" : "sim");
   const [kitOpened, setKitOpened] = useState(false);
   const [push, setPush] = useState<HasilKit | null>(null);
 
@@ -57,10 +65,10 @@ export default function Study({ chamber }: { chamber: ChamberKey }) {
   function switchMode(next: "sim" | "kit") {
     if (next === mode) return;
     play("move");
-    setMode(next);
+    setPicked(next);
+    setKitOpened(true);
     setReading(null);
     if (next === "kit") {
-      setKitOpened(true);
       setRunToken((t) => t + 1);
     } else {
       setParams(defaults);
@@ -214,10 +222,11 @@ export default function Study({ chamber }: { chamber: ChamberKey }) {
 
       <main className="flex min-h-0 flex-col border-rule bg-obsidian/85 backdrop-blur-sm lg:border-l lg:overflow-y-auto">
         {/* Hidden rather than unmounted, so switching modes never drops the recorded pushes. */}
-        {kitOpened && (
+        {(kit || kitOpened) && (
           <div hidden={!kit}>
             <DataAsli
               url={process.env.NEXT_PUBLIC_MQTT_URL || undefined}
+              idAwal={linkedKit ?? undefined}
               onData={(h) => {
                 setPush(h);
                 if (kit) replay();
