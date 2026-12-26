@@ -39,7 +39,8 @@ export default function Study({ chamber }: { chamber: ChamberKey }) {
   const [live, setLive] = useState(false);
   const goLive = useCallback(() => setLive(true), []);
   const [runToken, setRunToken] = useState(0);
-  const [knobs, setKnobs] = useState(true);
+  // Only phones can fold the sliders. They start folded there, so the scene is in view.
+  const [knobs, setKnobs] = useState(false);
   const [reading, setReading] = useState<number | null>(null);
   const linkedKit = useSyncExternalStore(never, kitInUrl, kitOnServer);
   const [picked, setPicked] = useState<"sim" | "kit" | null>(null);
