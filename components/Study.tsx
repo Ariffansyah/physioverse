@@ -226,6 +226,8 @@ export default function Study({ chamber }: { chamber: ChamberKey }) {
           <div hidden={!kit}>
             <DataAsli
               url={process.env.NEXT_PUBLIC_MQTT_URL || undefined}
+              username={process.env.NEXT_PUBLIC_MQTT_USERNAME || undefined}
+              password={process.env.NEXT_PUBLIC_MQTT_PASSWORD || undefined}
               idAwal={linkedKit ?? undefined}
               onData={(h) => {
                 setPush(h);

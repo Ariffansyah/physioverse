@@ -33,12 +33,17 @@ type Props = {
   /** Dipanggil tiap ada dorongan yang datanya valid, termasuk data contoh. */
   onData: (hasil: HasilKit) => void;
   url?: string;
+  /** Akun broker khusus web yang hanya boleh membaca. Nilainya terlihat siapa saja. */
+  username?: string;
+  password?: string;
   /** Dari tautan di kit. Kalau bentuknya benar, langsung disambungkan. */
   idAwal?: string;
 };
 
 /** Muat dengan `ssr: false`: ID kit dibaca dari localStorage saat render pertama. */
-export default function DataAsli({ onData, url = BROKER, idAwal = "" }: Props) {
+export default function DataAsli({
+  onData, url = BROKER, username, password, idAwal = "",
+}: Props) {
   const [ketikan, setKetikan] = useState(() => idAwal || idTersimpan());
   const [idKit, setIdKit] = useState(() => (idSah(rapikan(idAwal)) ? rapikan(idAwal) : null));
   const [tersambung, setTersambung] = useState(false);
@@ -66,12 +71,14 @@ export default function DataAsli({ onData, url = BROKER, idAwal = "" }: Props) {
 
   useEffect(() => {
     if (!idKit) return;
-    const putus = sambungKit({ url, idKit, onHasil: terima, onStatus: setTersambung });
+    const putus = sambungKit({
+      url, idKit, username, password, onHasil: terima, onStatus: setTersambung,
+    });
     return () => {
       putus();
       setTersambung(false);
     };
-  }, [idKit, url]);
+  }, [idKit, url, username, password]);
 
   useEffect(() => {
     if (idKit) simpanRiwayat(idKit, riwayat);
