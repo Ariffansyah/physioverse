@@ -13,8 +13,16 @@ const START = -(D * S) / 2;
 const STALLED_BEAT = 1.5;
 
 export default function Kinetics({ level, params, runToken, onFinish, onInteract }: ChamberProps) {
-  const { duration } = glbb(params.v0, params.accel, D);
+  // Only a push measured by the sensor kit brings its own duration, distance and slowdown.
+  const measured = params.duration !== undefined;
+  const duration = params.duration ?? glbb(params.v0, params.accel, D).duration;
   const runTime = Number.isFinite(duration) ? duration : STALLED_BEAT;
+  const travelled = (s: number) => params.v0 * s + 0.5 * params.accel * s ** 2;
+  // The duration ends when gate 2 fires, so that is where the cart has to be by then,
+  // even if the measured speeds and distance disagree by a few percent.
+  const span = measured ? travelled(runTime) : D;
+  // The number of lit flames would give the answer away.
+  const thrust = measured ? 0 : params.accel;
 
   const cart = useRef<Mesh>(null);
   const t = useRef(0);
@@ -28,9 +36,9 @@ export default function Kinetics({ level, params, runToken, onFinish, onInteract
 
   useFrame((_, dt) => {
     if (!live.current || !cart.current) return;
-    t.current += dt;
+    t.current = Math.min(t.current + dt / (params.slowdown ?? 1), runTime);
 
-    const x = Math.min(params.v0 * t.current + 0.5 * params.accel * t.current ** 2, D);
+    const x = Math.min(travelled(t.current) / span, 1) * D;
     cart.current.position.setX(START + x * S);
 
     if (t.current >= runTime) {
@@ -79,7 +87,7 @@ export default function Kinetics({ level, params, runToken, onFinish, onInteract
         <meshStandardMaterial
           color="#1a222b"
           emissive="#9fb3a6"
-          emissiveIntensity={0.8 + params.accel * 0.25}
+          emissiveIntensity={0.8 + thrust * 0.25}
           metalness={0.6}
           roughness={0.3}
         />
@@ -89,9 +97,9 @@ export default function Kinetics({ level, params, runToken, onFinish, onInteract
           <mesh key={i} position={[ -i * 0.18, 0, 0]}>
             <boxGeometry args={[0.12, 0.22, 0.9]} />
             <meshBasicMaterial
-              color={i < params.accel ? "#ff8c2a" : "#1a222b"}
+              color={i < thrust ? "#ff8c2a" : "#1a222b"}
               transparent
-              opacity={i < params.accel ? 0.7 : 0.18}
+              opacity={i < thrust ? 0.7 : 0.18}
             />
           </mesh>
         ))}
@@ -99,7 +107,7 @@ export default function Kinetics({ level, params, runToken, onFinish, onInteract
       <Dim
         from={[START, 0.5, -1.8]}
         to={[-START, 0.5, -1.8]}
-        label={`s = ${D.toFixed(1)} m dari gerbang ke gerbang`}
+        label={`s = ${measured ? params.distance.toFixed(3) : D.toFixed(1)} m dari gerbang ke gerbang`}
         tint="#cbb08a"
       />
 

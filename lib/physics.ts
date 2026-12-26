@@ -47,6 +47,9 @@ export function glbb(v0: number, accel: number, distance: number) {
 }
 
 
+export const stoppingDistance = (v: number, slowing: number) => v ** 2 / (2 * slowing);
+
+
 export function fringeSpacing(wavelengthNm: number, screenM: number, slitMm: number) {
   return (wavelengthNm * 1e-9 * screenM) / (slitMm * 1e-3);
 }

@@ -12,6 +12,7 @@ import {
   optics,
   orbitPeriod,
   projectile,
+  stoppingDistance,
   topSpeed,
   wavelengthRgb,
 } from "./physics.ts";
@@ -58,6 +59,13 @@ test("glbb: v² = v0² + 2as, and duration matches the distance travelled", () =
 test("glbb: standing still with no acceleration never finishes", () => {
   assert.equal(glbb(0, 0, 20).duration, Infinity);
   near(glbb(0, 0, 20).finalV, 0);
+});
+
+test("stoppingDistance: v² = 2as saat kecepatan akhirnya nol", () => {
+  const s = stoppingDistance(0.65, 0.3475);
+  near(0.65 ** 2 + 2 * -0.3475 * s, 0);
+  near(s, 0.608, 1e-3);
+  assert.equal(stoppingDistance(0.65, 0), Infinity);
 });
 
 test("fringeSpacing: Δy = λL/d, dan skalanya benar", () => {
