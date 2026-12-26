@@ -6,6 +6,7 @@ import GrafikKecepatan from "./GrafikKecepatan";
 import { posisiMobil, sambungKit, type HasilKit } from "./kitSensor";
 import Riwayat, { bacaRiwayat, simpanRiwayat } from "./Riwayat";
 import Soal from "./Soal";
+import TitikBerhenti from "./TitikBerhenti";
 
 // Harus broker yang sama dengan di physioverse_kit.ino.
 // Broker publik ini hanya untuk uji coba. Ganti sebelum lomba.
@@ -168,7 +169,12 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
             onBenar={() => setTerjawab(true)}
           />
 
-          {terjawab && <GrafikKecepatan hasil={hasil} />}
+          {terjawab && (
+            <>
+              <GrafikKecepatan hasil={hasil} />
+              <TitikBerhenti hasil={hasil} />
+            </>
+          )}
         </div>
       )}
 
