@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { play } from "@/lib/sfx";
 import { posisiMobil, sambungKit, type HasilKit } from "./kitSensor";
 import Riwayat, { bacaRiwayat, simpanRiwayat } from "./Riwayat";
+import Soal from "./Soal";
 
 // Harus broker yang sama dengan di physioverse_kit.ino.
 // Broker publik ini hanya untuk uji coba. Ganti sebelum lomba.
@@ -36,8 +37,8 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
   const [tersambung, setTersambung] = useState(false);
   const [hasil, setHasil] = useState<HasilKit | null>(null);
   const [riwayat, setRiwayat] = useState<HasilKit[]>([]);
-  const [jawaban, setJawaban] = useState("");
-  const [nilai, setNilai] = useState<"benar" | "salah" | "kosong" | null>(null);
+  // Bertambah tiap dorongan, supaya soalnya mulai dari awal walau angkanya sama.
+  const [ke, setKe] = useState(0);
 
   // Supaya sambungan tidak diulang tiap kali halaman induk dirender.
   const kirim = useRef(onData);
@@ -49,8 +50,7 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
     // Siapa pun bisa mengirim ke broker publik, jadi gerakan yang mustahil diabaikan.
     if (h.selang <= 0 || posisiMobil(h, h.selang) <= 0) return;
     setHasil(h);
-    setJawaban("");
-    setNilai(null);
+    setKe((n) => n + 1);
     if (!h.demo) setRiwayat((lama) => [...lama, h]);
     if (h.valid) kirim.current(h);
   }
@@ -81,19 +81,6 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
     }
     setIdKit(idRapi);
     setRiwayat(bacaRiwayat(idRapi));
-  }
-
-  function periksa() {
-    if (!hasil) return;
-    const angka = Number(jawaban.trim().replace("−", "-").replace(",", "."));
-    if (jawaban.trim() === "" || !Number.isFinite(angka)) {
-      setNilai("kosong");
-      return;
-    }
-    const batas = Math.max(Math.abs(hasil.a) * 0.05, 0.02);
-    const benar = Math.abs(angka - hasil.a) <= batas;
-    play(benar ? "win" : "fail");
-    setNilai(benar ? "benar" : "salah");
   }
 
   return (
@@ -146,13 +133,7 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
       )}
 
       {hasil?.valid && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            periksa();
-          }}
-          className="grid gap-4 border-t border-rule pt-5"
-        >
+        <div key={ke} className="grid gap-4 border-t border-rule pt-5">
           <div className="flex flex-wrap items-center gap-3">
             <span
               className={`chip ${hasil.demo ? "[--tint:var(--color-champagne)]" : "[--tint:var(--color-quantum)]"}`}
@@ -170,34 +151,19 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
             <Bacaan nama="t" nilai={hasil.selang} satuan="s" />
           </dl>
 
-          <label className="grid gap-2">
-            <span className="text-[14px] leading-snug text-starlight">
-              Berapa percepatannya (m/s²)?
-            </span>
-            <input
-              value={jawaban}
-              onChange={(e) => {
-                setJawaban(e.target.value);
-                setNilai(null);
-              }}
-              placeholder="boleh minus, misalnya -1.2"
-              autoComplete="off"
-              className="field w-full px-3.5 py-3 font-mono text-[16px] tabular-nums text-starlight placeholder:text-ashdim"
-            />
-          </label>
-          <button type="submit" className="btn btn-hot w-full">
-            Periksa
-          </button>
-          <p
-            role="status"
-            className={`text-[14px] leading-relaxed ${nilai === "benar" ? "text-champagne" : "text-oxide"}`}
-          >
-            {nilai === "benar" && `Benar! a = (v₂ − v₁) / t = ${hasil.a.toFixed(3)} m/s².`}
-            {nilai === "salah" &&
-              "Belum tepat. Pakai a = (v₂ − v₁) / t, dan perhatikan tanda minusnya."}
-            {nilai === "kosong" && "Isi dengan angka dulu."}
-          </p>
-        </form>
+          <Soal
+            tanya="Berapa percepatannya (m/s²)?"
+            contoh="boleh minus, misalnya -1.2"
+            kunci={hasil.a}
+            batasMin={0.02}
+            benar={`Benar! a = (v₂ − v₁) / t = ${hasil.a.toFixed(3)} m/s².`}
+            petunjuk="Belum tepat. Pakai a = (v₂ − v₁) / t, dan perhatikan tanda minusnya."
+            langkah={[
+              `v₂ − v₁ = ${hasil.v2.toFixed(3)} − ${hasil.v1.toFixed(3)} = ${(hasil.v2 - hasil.v1).toFixed(3)} m/s`,
+              `a = (v₂ − v₁) / t = ${(hasil.v2 - hasil.v1).toFixed(3)} / ${hasil.selang.toFixed(3)} = ?`,
+            ]}
+          />
+        </div>
       )}
 
       {riwayat.length > 0 && <Riwayat riwayat={riwayat} onHapus={() => setRiwayat([])} />}
