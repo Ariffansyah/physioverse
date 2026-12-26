@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { play } from "@/lib/sfx";
 import { posisiMobil, sambungKit, type HasilKit } from "./kitSensor";
+import Riwayat, { bacaRiwayat, simpanRiwayat } from "./Riwayat";
 
 // Harus broker yang sama dengan di physioverse_kit.ino.
 // Broker publik ini hanya untuk uji coba. Ganti sebelum lomba.
@@ -13,10 +14,6 @@ const CONTOH: HasilKit = {
   no: 0, v1: 0.74, v2: 0.65, a: -0.3475, selang: 0.259,
   jarak: 0.18, selisih: 0, valid: true, kalibrasi: true, demo: true,
 };
-
-const KOLOM_CSV = [
-  "no", "v1", "v2", "a", "selang", "jarak", "selisih", "valid", "kalibrasi",
-] as const;
 
 function idTersimpan() {
   try {
@@ -67,6 +64,10 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
     };
   }, [idKit, url]);
 
+  useEffect(() => {
+    if (idKit) simpanRiwayat(idKit, riwayat);
+  }, [idKit, riwayat]);
+
   const idRapi = ketikan.trim().toLowerCase();
   const idBenar = /^kit-[0-9a-f]{6}$/.test(idRapi);
 
@@ -79,6 +80,7 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
       // penyimpanan diblokir, ID tinggal diketik lagi lain kali
     }
     setIdKit(idRapi);
+    setRiwayat(bacaRiwayat(idRapi));
   }
 
   function periksa() {
@@ -92,17 +94,6 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
     const benar = Math.abs(angka - hasil.a) <= batas;
     play(benar ? "win" : "fail");
     setNilai(benar ? "benar" : "salah");
-  }
-
-  function unduhCsv() {
-    const baris = riwayat.map((h) => KOLOM_CSV.map((k) => h[k]).join(","));
-    const isi = [KOLOM_CSV.join(","), ...baris].join("\n");
-    const alamat = URL.createObjectURL(new Blob([isi], { type: "text/csv" }));
-    const tautan = document.createElement("a");
-    tautan.href = alamat;
-    tautan.download = "data-laju.csv";
-    tautan.click();
-    setTimeout(() => URL.revokeObjectURL(alamat), 1000);
   }
 
   return (
@@ -209,16 +200,7 @@ export default function DataAsli({ onData, url = BROKER }: Props) {
         </form>
       )}
 
-      {riwayat.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
-          <p className="text-[13px] text-ash">
-            {riwayat.length} dorongan terekam, {riwayat.filter((h) => h.valid).length} valid.
-          </p>
-          <button type="button" onClick={unduhCsv} className="btn">
-            Unduh CSV
-          </button>
-        </div>
-      )}
+      {riwayat.length > 0 && <Riwayat riwayat={riwayat} onHapus={() => setRiwayat([])} />}
     </section>
   );
 }
