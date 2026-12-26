@@ -108,6 +108,8 @@ Two variables, both from Supabase under Project Settings, API. See `.env.example
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL, `https://xxxx.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The `anon public` or `publishable` key |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Absolute base for Open Graph tags, needed only on a custom domain. Vercel fills `VERCEL_URL` in by itself. |
+| `NEXT_PUBLIC_MQTT_URL` | Optional. Broker the sensor kit publishes to, over WebSocket. Falls back to the public HiveMQ test broker. |
+| `NEXT_PUBLIC_MQTT_USERNAME`, `NEXT_PUBLIC_MQTT_PASSWORD` | Optional. A subscribe-only account for a private broker. Visible to anyone. |
 
 Both are meant to be public. What protects the data is RLS, not the secrecy of
 the key. The `service_role` key is not used anywhere and does not belong in this
@@ -142,6 +144,12 @@ one at any time.
 the 3D simulation reruns immediately while the arithmetic is written out step by
 step using the numbers you just chose.
 
+Kinetic Rail can also replay a real push from the LAJU sensor kit. Switch to
+**Data asli**, enter the kit ID or load the sample push, then work out the
+acceleration and where the car stops. A link such as
+`/belajar/kinetics?kit=kit-a1b2c3` opens that mode already connected, which makes
+it the one to print as a QR code on the kit.
+
 **Mission mode** (`/play`) needs an account. Pick a mission, then inside the room:
 
 | Key | Action |
@@ -170,6 +178,7 @@ lib/auth.ts              requireUser / requireAdmin, the only role gate
 app/play/                mission picker (progress, XP, records) and the play route
 app/play/actions.ts      records an attempt, scored again on the server
 app/admin/               operator console: notices, moderation, leaderboard
+components/kit/          the LAJU sensor kit: MQTT receiver, questions, graph, history
 components/Notice.tsx    the operator notice, shown on the menu and mission list
 supabase/schema.sql      tables, roles, RLS, leaderboard view
 components/game/
