@@ -3,7 +3,7 @@
 // Contoh di komponen React (jalankan di browser, bukan di server):
 //
 //   useEffect(() => sambungKit({
-//     url: "wss://broker.hivemq.com:8884/mqtt",   // samakan dengan broker di ESP32
+//     url: "wss://broker.emqx.io:8084/mqtt",   // samakan dengan broker di ESP32
 //     idKit: "kit-a1b2c3",                        // tertulis di Serial Monitor
 //     onGerbang1: (v1) => mulaiAnimasi(v1),
 //     onHasil: (h) => { if (h.valid && !h.demo) simpan(h); },

@@ -10,7 +10,7 @@ import TitikBerhenti from "./TitikBerhenti";
 
 // Harus broker yang sama dengan di physioverse_kit.ino.
 // Broker publik ini hanya untuk uji coba. Ganti sebelum lomba.
-const BROKER = "wss://broker.hivemq.com:8884/mqtt";
+const BROKER = "wss://broker.emqx.io:8084/mqtt";
 
 // Sama dengan data contoh dari perintah "d" di ESP32.
 const CONTOH: HasilKit = {
