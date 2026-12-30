@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { play } from "@/lib/sfx";
 import GrafikKecepatan from "./GrafikKecepatan";
 import { posisiMobil, sambungKit, type HasilKit } from "./kitSensor";
+import { DAFTAR_MODE, MODE, type Dorongan, type Mode } from "./mode";
 import Riwayat, { bacaRiwayat, simpanRiwayat } from "./Riwayat";
 import Soal from "./Soal";
 import TitikBerhenti from "./TitikBerhenti";
@@ -29,6 +30,15 @@ function idTersimpan() {
   }
 }
 
+function modeTersimpan(): Mode {
+  try {
+    const m = localStorage.getItem("modeKit");
+    return DAFTAR_MODE.find((k) => k === m) ?? "datar";
+  } catch {
+    return "datar";
+  }
+}
+
 type Props = {
   /** Dipanggil tiap ada dorongan yang datanya valid, termasuk data contoh. */
   onData: (hasil: HasilKit) => void;
@@ -40,18 +50,19 @@ type Props = {
   idAwal?: string;
 };
 
-/** Muat dengan `ssr: false`: ID kit dibaca dari localStorage saat render pertama. */
+/** Muat dengan `ssr: false`: ID kit dan mode dibaca dari localStorage saat render pertama. */
 export default function DataAsli({
   onData, url = BROKER, username, password, idAwal = "",
 }: Props) {
   const [ketikan, setKetikan] = useState(() => idAwal || idTersimpan());
   const [idKit, setIdKit] = useState(() => (idSah(rapikan(idAwal)) ? rapikan(idAwal) : null));
   const [tersambung, setTersambung] = useState(false);
-  const [hasil, setHasil] = useState<HasilKit | null>(null);
+  const [hasil, setHasil] = useState<Dorongan | null>(null);
   const [riwayat, setRiwayat] = useState(() => (idKit ? bacaRiwayat(idKit) : []));
   // Bertambah tiap dorongan, supaya soalnya mulai dari awal walau angkanya sama.
   const [ke, setKe] = useState(0);
   const [terjawab, setTerjawab] = useState(false);
+  const [mode, setMode] = useState(modeTersimpan);
 
   // Supaya sambungan tidak diulang tiap kali halaman induk dirender.
   const kirim = useRef(onData);
@@ -59,13 +70,21 @@ export default function DataAsli({
     kirim.current = onData;
   }, [onData]);
 
+  // `terima` dipegang sambungan sejak awal, jadi mode terbaru harus lewat ref.
+  const modeKini = useRef(mode);
+  useEffect(() => {
+    modeKini.current = mode;
+  }, [mode]);
+
   function terima(h: HasilKit) {
     // Siapa pun bisa mengirim ke broker publik, jadi gerakan yang mustahil diabaikan.
     if (h.selang <= 0 || posisiMobil(h, h.selang) <= 0) return;
-    setHasil(h);
+    // Angka contohnya melambat, seperti di meja datar.
+    const dorongan: Dorongan = { ...h, mode: h.demo ? "datar" : modeKini.current };
+    setHasil(dorongan);
     setKe((n) => n + 1);
     setTerjawab(false);
-    if (!h.demo) setRiwayat((lama) => [...lama, h]);
+    if (!h.demo) setRiwayat((lama) => [...lama, dorongan]);
     if (h.valid) kirim.current(h);
   }
 
@@ -97,6 +116,17 @@ export default function DataAsli({
     }
     setIdKit(idRapi);
     setRiwayat(bacaRiwayat(idRapi));
+  }
+
+  function pilihMode(m: Mode) {
+    if (m === mode) return;
+    play("move");
+    setMode(m);
+    try {
+      localStorage.setItem("modeKit", m);
+    } catch {
+      // penyimpanan diblokir, mode kembali ke meja datar setelah halaman dimuat ulang
+    }
   }
 
   return (
@@ -137,14 +167,36 @@ export default function DataAsli({
             : !idKit
               ? "Ketik ID kit yang muncul di Serial Monitor. Belum punya alatnya? Pakai data contoh."
               : tersambung
-                ? `Tersambung ke ${idKit}. Dorong mobilnya!`
+                ? `Tersambung ke ${idKit}. ${mode === "miring" ? "Lepas" : "Dorong"} mobilnya!`
                 : `Menunggu ${idKit}. Pastikan kit menyala dan WiFi-nya tersambung.`}
         </p>
       </form>
 
+      <div className="grid gap-2">
+        <p id="label-mode" className="tag">Mode uji</p>
+        <div role="group" aria-labelledby="label-mode" className="hud grid grid-cols-3 gap-1 p-1">
+          {DAFTAR_MODE.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => pilihMode(m)}
+              className={`rounded-md px-1 py-2.5 text-[13px] transition-colors duration-500 ease-settle ${
+                mode === m ? "bg-graphite-hi text-quantum" : "text-ash hover:text-starlight"
+              }`}
+            >
+              {MODE[m].label}
+            </button>
+          ))}
+        </div>
+        <p className="text-[13px] leading-relaxed text-ash">
+          {MODE[mode].cara} Mode ini dicatat di data berikutnya.
+        </p>
+      </div>
+
       {hasil && !hasil.valid && (
         <p role="alert" className="border-l border-oxide pl-4 text-[14px] leading-relaxed text-oxide">
-          Datanya belum konsisten (selisih {hasil.selisih.toFixed(1)}%). Ulangi dorongannya.
+          Datanya belum konsisten (selisih {hasil.selisih.toFixed(1)}%). Ulangi percobaannya.
         </p>
       )}
 
@@ -154,8 +206,9 @@ export default function DataAsli({
             <span
               className={`chip ${hasil.demo ? "[--tint:var(--color-champagne)]" : "[--tint:var(--color-quantum)]"}`}
             >
-              {hasil.demo ? "Data contoh" : `Dorongan ke-${hasil.no}`}
+              {hasil.demo ? "Data contoh" : `Data ke-${hasil.no}`}
             </span>
+            {hasil.mode && <span className="chip">{MODE[hasil.mode].label}</span>}
             {!hasil.demo && !hasil.kalibrasi && (
               <span className="text-[12px] text-oxide">Kit belum dikalibrasi</span>
             )}
@@ -173,7 +226,9 @@ export default function DataAsli({
             kunci={hasil.a}
             batasMin={0.02}
             benar={`Benar! a = (v₂ − v₁) / t = ${hasil.a.toFixed(3)} m/s².`}
-            petunjuk="Belum tepat. Pakai a = (v₂ − v₁) / t, dan perhatikan tanda minusnya."
+            petunjuk={`Belum tepat. Pakai a = (v₂ − v₁) / t${
+              hasil.a < 0 ? ", dan perhatikan tanda minusnya" : ""
+            }.`}
             langkah={[
               `v₂ − v₁ = ${hasil.v2.toFixed(3)} − ${hasil.v1.toFixed(3)} = ${(hasil.v2 - hasil.v1).toFixed(3)} m/s`,
               `a = (v₂ − v₁) / t = ${(hasil.v2 - hasil.v1).toFixed(3)} / ${hasil.selang.toFixed(3)} = ?`,
@@ -184,7 +239,8 @@ export default function DataAsli({
           {terjawab && (
             <>
               <GrafikKecepatan hasil={hasil} />
-              <TitikBerhenti hasil={hasil} />
+              {/* Di papan miring mobilnya makin cepat, jadi tidak ada titik berhentinya. */}
+              {hasil.mode !== "miring" && <TitikBerhenti hasil={hasil} />}
             </>
           )}
         </div>

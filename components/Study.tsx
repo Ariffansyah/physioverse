@@ -146,7 +146,7 @@ export default function Study({ chamber }: { chamber: ChamberKey }) {
                 <p role="status" className="text-[13px] leading-relaxed text-ash">
                   {push ? (
                     <>
-                      {push.demo ? "Data contoh" : `Dorongan ke-${push.no}`},{" "}
+                      {push.demo ? "Data contoh" : `Data ke-${push.no}`},{" "}
                       <span className="font-mono tabular-nums" style={{ color: room.tint }}>
                         {slowdown > 1 ? `diperlambat ${slowdown.toFixed(1)}×` : "kecepatan asli"}
                       </span>

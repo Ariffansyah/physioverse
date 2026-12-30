@@ -146,7 +146,9 @@ step using the numbers you just chose.
 
 Kinetic Rail can also replay a real push from the LAJU sensor kit. Switch to
 **Data asli**, enter the kit ID or load the sample push, then work out the
-acceleration and where the car stops. A link such as
+acceleration and where the car stops. Pick the test mode (**Meja datar**, **Kain**
+or **Papan miring**) before each run: it is stored with every result and exported
+in the `mode` column of the CSV. A link such as
 `/belajar/kinetics?kit=kit-a1b2c3` opens that mode already connected, which makes
 it the one to print as a QR code on the kit.
 
